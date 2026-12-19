@@ -43,14 +43,15 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
           "targetName",
           "entitlementKey",
-          "entitlementValueType"
+          "entitlementValueType",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -117,14 +118,15 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
           "targetName",
           "infoPlistKey",
-          "infoPlistValueType"
+          "infoPlistValueType",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -148,6 +150,9 @@
       "title": "Add Info.plist Entry"
     },
     {
+      "_meta": {
+        "anthropic/alwaysLoad": true
+      },
       "description": "Builds an Xcode project and waits until the build completes.",
       "inputSchema": {
         "properties": {
@@ -156,11 +161,13 @@
             "type": "boolean"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "BuildProject",
@@ -266,12 +273,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "interactionSessionKey"
+          "interactionSessionKey",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -352,12 +360,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "sessionIdentifier"
+          "sessionIdentifier",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -449,6 +458,9 @@
       "title": "Perform single device interaction and fetch device state"
     },
     {
+      "_meta": {
+        "anthropic/alwaysLoad": true
+      },
       "description": "Searches Apple Developer Documentation using semantic matching.",
       "inputSchema": {
         "properties": {
@@ -538,11 +550,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "GetBuildLog",
@@ -631,6 +645,81 @@
       "title": "Get Build Log"
     },
     {
+      "description": "Reports code coverage from the most recent test result in this workspace without running tests. Requires a prior test run. This tool only reads coverage that run already collected; it does not change any coverage setting. Coverage is on by default in test plans, so if no coverage data is returned, first check that the tests actually ran (a build or launch failure is the likeliest cause) before assuming coverage is turned off.",
+      "inputSchema": {
+        "properties": {
+          "files": {
+            "description": "Optional list of source files (path suffixes) to filter coverage to. Omit it or pass an empty array to include all files; empty strings are ignored.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "symbols": {
+            "description": "Optional list of class/type or function names to filter coverage to, matched by substring against each function's fully-qualified name (e.g. 'MyType' matches 'MyModule.MyType.start()'). Narrows the report to files with at least one matching member, and each file's functions to just the matching members. Omit it or pass an empty array to include all functions; empty strings are ignored.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "target": {
+            "description": "Optional target name to filter coverage to a single target. Omit it or pass an empty string to include all targets.",
+            "type": "string"
+          },
+          "workspaceIdentifier": {
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspaceIdentifier"
+        ],
+        "type": "object"
+      },
+      "name": "GetCodeCoverage",
+      "outputSchema": {
+        "properties": {
+          "fullReportPath": {
+            "description": "Path to a file with the complete per-file, per-function coverage report. Read it when you need per-file or per-function numbers.",
+            "type": "string"
+          },
+          "notFound": {
+            "description": "Requested target/files/symbols that were not present in the report",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "overallCoverage": {
+            "description": "Aggregate line-coverage fraction (0-1) over the returned scope",
+            "type": "number"
+          },
+          "resultBundlePath": {
+            "description": "Path to the .xcresult the data came from",
+            "type": "string"
+          },
+          "summary": {
+            "description": "Human-readable coverage summary",
+            "type": "string"
+          },
+          "totalFiles": {
+            "description": "Total files matched",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "overallCoverage",
+          "resultBundlePath",
+          "notFound",
+          "totalFiles",
+          "fullReportPath",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "title": "Get Code Coverage"
+    },
+    {
       "description": "Retrieves console output (stdout, stderr, OSLog) from a running or completed app launch session. Supports regex filtering, severity filtering, and context extraction. Use this to analyze app logs, debug issues, find errors, or understand app behavior.",
       "inputSchema": {
         "properties": {
@@ -671,11 +760,13 @@
             "type": "integer"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "GetConsoleOutput",
@@ -829,12 +920,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "signature_name"
+          "signature_name",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -906,14 +998,15 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
           "app_version",
           "signature_name",
-          "diagnostic_type"
+          "diagnostic_type",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -979,13 +1072,14 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
           "targetName",
-          "filePath"
+          "filePath",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -1042,12 +1136,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "targetName"
+          "targetName",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -1087,11 +1182,13 @@
       "inputSchema": {
         "properties": {
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "GetTestList",
@@ -1229,11 +1326,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "GetTopCrashIssues",
@@ -1295,12 +1394,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "diagnostic_type"
+          "diagnostic_type",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -1363,12 +1463,13 @@
             "type": "integer"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "command"
+          "command",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -1402,20 +1503,23 @@
       "title": "Invoke a Debugger Command"
     },
     {
-      "description": "Ensures the project is in a state where translations can be added. **Call this tool each time you are tasked with adding a language** to the project, or to translate an entire project. Before calling this tool, you MUST activate the `xcode-integration:translation-coordinator` skill. Do not call this tool without first loading that skill's instructions.",
+      "description": "Ensures the project is in a state where translations can be added. Adds the requested languages to the project, builds it to extract strings, syncs every String Catalog, and creates catalogs for tables that don't have one. Returns every localizable file in `localizableFiles`, grouped by project, so you know what needs translating and where it lives. Pass no locales to just build and sync, which includes creating String Catalogs for tables that don't have one. **Call this tool each time you are tasked with adding a language** to the project, or to translate an entire project. Before calling this tool, you MUST activate the `xcode-integration:translation-coordinator` skill. Do not call this tool without first loading that skill's instructions.",
       "inputSchema": {
         "properties": {
-          "targetLocaleIdentifier": {
-            "description": "The locale identifier for which you want to translate",
-            "type": "string"
+          "targetLocaleIdentifiers": {
+            "description": "Locale identifiers to add to the project. Omit, or pass an empty array, to request a build and sync of all existing String Catalogs without adding a language.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "targetLocaleIdentifier"
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -1423,12 +1527,49 @@
       "outputSchema": {
         "properties": {
           "changesMade": {
-            "description": "List of changes successfully made to the project. Includes list of all String Catalogs in the project.",
+            "description": "Summary of what was done to the project: which languages were added, and how many localizable files were prepared",
             "type": "string"
           },
-          "nextStep": {
-            "description": "Advisory telling you what action to take next. Follow these steps to successfully localize the entire project.",
-            "type": "string"
+          "localizableFiles": {
+            "description": "Every localizable file in the workspace, grouped by the project that owns it. Use this to decide which files need localization and which target they belong to.",
+            "items": {
+              "properties": {
+                "files": {
+                  "description": "The project's localizable files, sorted by path.",
+                  "items": {
+                    "properties": {
+                      "path": {
+                        "description": "Absolute path to localizable file.",
+                        "type": "string"
+                      },
+                      "targets": {
+                        "description": "Names of the targets in this project that include the file.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "targets"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "projectPath": {
+                  "description": "Path of the `.xcodeproj` that owns these files, relative to the workspace's parent directory. `unknown` when the owning project could not be determined.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "projectPath",
+                "files"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           },
           "stepsFailed": {
             "description": "Description of failed steps that require manual intervention. The user has to execute them manually. If nil, all steps succeeded.",
@@ -1440,13 +1581,135 @@
           }
         },
         "required": [
-          "nextStep"
+          "localizableFiles"
         ],
         "type": "object"
       },
       "title": "Prepare For Localization"
     },
     {
+      "description": "Reports how much and what localization work is left in the project, as counts only. Pick one `queryKind`: `translation` for how far each language has progressed, `extraction` for whether strings are managed automatically or manually, or `validation` for whether strings have errors or warnings. Provide `filePath` to request information about a particular String Catalog, or omit it to get statistics for the entire workspace. Provide a `locale` to fetch information just for one locale, or get an overview over all locales if omitted",
+      "inputSchema": {
+        "properties": {
+          "filePath": {
+            "description": "The path to a single String Catalog. Omit to report on every String Catalog in the workspace",
+            "type": "string"
+          },
+          "locale": {
+            "description": "A locale identifier to narrow the report to, e.g. `de`",
+            "type": "string"
+          },
+          "queryKind": {
+            "description": "The dimension of status to report. `translation`: how far each language's translations have progressed. `extraction`: whether a string is kept in sync with code or is managed manually. `validation`: whether strings carry errors or warnings",
+            "enum": [
+              "translation",
+              "extraction",
+              "validation"
+            ],
+            "type": "string"
+          },
+          "workspaceIdentifier": {
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "queryKind",
+          "workspaceIdentifier"
+        ],
+        "type": "object"
+      },
+      "name": "LocalizationStatus",
+      "outputSchema": {
+        "properties": {
+          "catalogs": {
+            "description": "One entry per String Catalog, sorted by path",
+            "items": {
+              "properties": {
+                "byLocale": {
+                  "description": "Counts per locale. Present for `translation` and `validation`, which are assessed per locale, and absent for `extraction`",
+                  "items": {
+                    "properties": {
+                      "counts": {
+                        "description": "Amount of keys per bucket, keyed by bucket label. Every bucket of the requested kind e.g. `{\"translation.new\": 12}`. The label is the value to pass verbatim as the `query` of the tool that lists string keys; do not compose your own",
+                        "type": "object"
+                      },
+                      "localeIdentifier": {
+                        "description": "The locale these counts describe, e.g. `de`.",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "localeIdentifier",
+                      "counts"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "catalogCounts": {
+                  "description": "Counts for the whole catalog rather than per locale, keyed by bucket label, e.g. `{\"extraction.stale\": 2}`. The label is the value to pass verbatim as the `query` of the tool that lists string keys; do not compose your own. Present for `extraction` only; the other kinds report under `byLocale` instead.",
+                  "type": "object"
+                },
+                "filePath": {
+                  "description": "Absolute path to the String Catalog on disk.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "filePath"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "projectLocales": {
+            "description": "The locales each project or package is configured for",
+            "items": {
+              "properties": {
+                "developmentLocale": {
+                  "description": "The locale strings are authored in, e.g. `en`. Translations are translated from this language into the others.",
+                  "type": "string"
+                },
+                "locales": {
+                  "description": "Every locale configured for this project, including the development locale.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "projectName": {
+                  "description": "The name of the project or package.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "projectName",
+                "developmentLocale",
+                "locales"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "queryKind": {
+            "description": "The dimension of status these counts describe, echoing the request.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "queryKind",
+          "catalogs",
+          "projectLocales"
+        ],
+        "type": "object"
+      },
+      "title": "Localization Status"
+    },
+    {
+      "_meta": {
+        "anthropic/alwaysLoad": true
+      },
       "description": "Builds and renders a Preview and waits until a snapshot of the resulting UI is available.",
       "inputSchema": {
         "properties": {
@@ -1505,7 +1768,7 @@
             "type": "string"
           },
           "previewVariantOverrides": {
-            "description": "A dictionary mapping variant group names to variant names for any preview variants that should be overridden. Use keys and values that were returned in the `previewVariants` field of `supportedOverrides` by a previous invocation of this tool for the same active scheme and run destination.",
+            "description": "A dictionary mapping variant group names to variant names for any preview variants that should be overridden. A single-select group takes one variant name (a string). A multi-select group, marked `multiSelect` in the `previewVariantGroups` field of `supportedOverrides`, takes a list of variant names (an empty list turns every variant off). Child groups, which appear in `previewVariantGroups` with `appliesWhenSelected`, can be overridden only while their parent variant is selected; selecting a parent variant also applies its child group's default selection unless you override that group. Use keys and values that were returned in the `previewVariants` field of `supportedOverrides` by a previous invocation of this tool for the same active scheme and run destination.",
             "type": "object"
           },
           "snapshotDelay": {
@@ -1521,12 +1784,13 @@
             "type": "integer"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "sourceFilePath"
+          "sourceFilePath",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -1677,8 +1941,12 @@
                 },
                 "type": "array"
               },
+              "previewVariantGroups": {
+                "description": "Details for the variant groups in `previewVariants` that are multi-select (pass a list of variant names) or are child groups scoped to a parent variant. The keys are group names. Omitted if the preview has neither.",
+                "type": "object"
+              },
               "previewVariants": {
-                "description": "The supported preview variant overrides, which can be passed to the tool in the `previewVariantOverrides` parameter in subsequent tool invocations. The keys are the names of variant groups that can be overridden, and the values are the names of the variants that are supported for that group.",
+                "description": "The supported preview variant overrides, which can be passed to the tool in the `previewVariantOverrides` parameter in subsequent tool invocations. The keys are the names of variant groups that can be overridden, and the values are the names of the variants that are supported for that group. Child groups, which only apply under a parent variant, are included.",
                 "type": "object"
               },
               "renderDestinations": {
@@ -1722,15 +1990,20 @@
       "title": "RenderPreview"
     },
     {
+      "_meta": {
+        "anthropic/alwaysLoad": true
+      },
       "description": "Runs all tests from the active scheme's active test plan",
       "inputSchema": {
         "properties": {
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "RunAllTests",
@@ -1864,6 +2137,9 @@
       "title": "Run All Tests"
     },
     {
+      "_meta": {
+        "anthropic/alwaysLoad": true
+      },
       "description": "Builds and runs a snippet of code in the context of a specific file and waits until results are available. This tool is available for source files in targets that build applications, frameworks, libraries, or command line executables. The output consists of the console output generated by the `print` statements contained in the provided snippet.",
       "inputSchema": {
         "properties": {
@@ -1884,14 +2160,15 @@
             "type": "integer"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
           "codeSnippet",
           "sourceFilePath",
-          "purpose"
+          "purpose",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -1943,11 +2220,13 @@
             "type": "boolean"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "RunProject",
@@ -2013,6 +2292,9 @@
       "title": "Run Project"
     },
     {
+      "_meta": {
+        "anthropic/alwaysLoad": true
+      },
       "description": "Runs specific tests using the active scheme's active test plan",
       "inputSchema": {
         "properties": {
@@ -2038,12 +2320,13 @@
             "type": "array"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "tests"
+          "tests",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -2182,11 +2465,13 @@
       "inputSchema": {
         "properties": {
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "StopProject",
@@ -2209,6 +2494,272 @@
       "title": "Stop Project"
     },
     {
+      "description": "Returns the string keys matching a query in one String Catalog, paginated. Pass `query` as a bucket label such as `translation.new`, `extraction.stale`, or `validation.has_issues` \u2014 the same labels `LocalizationStatus` reports its counts under. Omit `query` to list every key in the catalog. The `translation.` and `validation.` queries describe translations, so they need a `locale`; the `extraction.` queries describe the strings themselves and ignore it. Keep requesting pages while `nextOffset` is present.",
+      "inputSchema": {
+        "properties": {
+          "filePath": {
+            "description": "The path to the String Catalog",
+            "type": "string"
+          },
+          "keyLimit": {
+            "description": "Maximum number of keys to return in one page",
+            "type": "integer"
+          },
+          "locale": {
+            "description": "The locale identifier to list keys for, e.g. `de`. Required by the `translation.` and `validation.` queries; ignored by the `extraction.` ones",
+            "type": "string"
+          },
+          "offset": {
+            "description": "Number of keys to skip before returning results. Pass the `nextOffset` of the previous page",
+            "type": "integer"
+          },
+          "query": {
+            "description": "The bucket of keys to list. Translations, which need a `locale`: `translation.new`, `translation.needs_review`, `translation.translated`, `translation.machine_translated`, `translation.do_not_translate`. How a string is managed, which ignores `locale`: `extraction.extracted`, `extraction.manual`, `extraction.stale`. Errors and warnings, which need a `locale`: `validation.has_issues`, `validation.no_issues`. Omit this parameter to list every key in the catalog",
+            "type": "string"
+          },
+          "workspaceIdentifier": {
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filePath",
+          "workspaceIdentifier"
+        ],
+        "type": "object"
+      },
+      "name": "StringCatalogRead",
+      "outputSchema": {
+        "properties": {
+          "filePath": {
+            "description": "Absolute path to the String Catalog the keys came from",
+            "type": "string"
+          },
+          "nextOffset": {
+            "description": "The `offset` to pass to fetch the next page. Absent when this is the last page, which is how you know to stop paginating",
+            "type": "integer"
+          },
+          "query": {
+            "description": "The requested query, echoed back. Absent when every key in the catalog was listed",
+            "type": "string"
+          },
+          "returnedCount": {
+            "description": "The number of keys in this page",
+            "type": "integer"
+          },
+          "stringKeys": {
+            "description": "The string keys in this page. Curly apostrophes and quotes are escaped (e.g. \\u2019 for curly apostrophe, \\u201C and \\u201D for curly quote). Use them verbatim in any further tool call, including the escaping",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "total": {
+            "description": "The number of keys matching the query, before pagination",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filePath",
+          "total",
+          "returnedCount",
+          "stringKeys"
+        ],
+        "type": "object"
+      },
+      "title": "Read String Keys"
+    },
+    {
+      "description": "Returns general information about a string in a String Catalog like its state, symbol name, source value, or validation issues. Don't use this tool for translating strings, use `StringCatalogTranslationContext` instead. Ask about up to 50 keys in one call.",
+      "inputSchema": {
+        "properties": {
+          "filePath": {
+            "description": "The path to the String Catalog the keys belong to",
+            "type": "string"
+          },
+          "locale": {
+            "description": "The locale identifier to report the existing translation and its translation state for, e.g. `de`. Omit it to report only what holds regardless of locale",
+            "type": "string"
+          },
+          "stringKeys": {
+            "description": "The string keys to report metadata for, at most 50 of them",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "workspaceIdentifier": {
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filePath",
+          "stringKeys",
+          "workspaceIdentifier"
+        ],
+        "type": "object"
+      },
+      "name": "StringCatalogReadMetadata",
+      "outputSchema": {
+        "properties": {
+          "filePath": {
+            "description": "Absolute path to the String Catalog the metadata came from",
+            "type": "string"
+          },
+          "metadata": {
+            "description": "One entry per requested key that this String Catalog contains, in the order the keys were requested",
+            "items": {
+              "properties": {
+                "appearances": {
+                  "description": "Hints about how this string is displayed in the UI, such as the element type (button, label) and the framework (SwiftUI, UIKit, AppKit). Absent when no appearance could be determined",
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "comment": {
+                  "description": "The comment from the String Catalog, if present. It is written for translators, so trust it over your own reading of the source value",
+                  "type": "string"
+                },
+                "extractionState": {
+                  "description": "How the string is managed: `extraction.extracted` (kept in sync with code), `extraction.manual` (managed in the String Catalog), or `extraction.stale` (no longer found in code)",
+                  "type": "string"
+                },
+                "isStringSet": {
+                  "description": "Whether the string is a string set (an array of values). Only set for string sets",
+                  "type": "boolean"
+                },
+                "shouldTranslate": {
+                  "description": "Whether this string should be translated (false means 'DO NOT TRANSLATE')",
+                  "type": "boolean"
+                },
+                "sourceValues": {
+                  "description": "The values authored in the source language. This is the text a translation has to convey \u2014 never the key",
+                  "properties": {
+                    "setValues": {
+                      "description": "For string sets: the source language values. Each one must be translated. Only set for string sets",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "sourceLocaleIdentifier": {
+                      "description": "The source locale identifier.",
+                      "type": "string"
+                    },
+                    "value": {
+                      "description": "The source language value that MUST be translated. This is the text to translate, NOT the key",
+                      "type": "string"
+                    },
+                    "variationDescription": {
+                      "description": "For varied strings: human-readable description of the source variation tree showing all variants that need translation",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "sourceLocaleIdentifier"
+                  ],
+                  "type": "object"
+                },
+                "stringKey": {
+                  "description": "The key this entry describes, as the String Catalog spells it. Curly apostrophes and quotes are escaped (e.g. \\u2019 for curly apostrophe, \\u201C and \\u201D for curly quote). Use it verbatim in any further tool call, including the escaping",
+                  "type": "string"
+                },
+                "symbolName": {
+                  "description": "The Swift symbol Xcode generates for this string, which is how it _could_ be loaded in code. Absent when this string generates no symbol. Reference the `localization` skill for more details",
+                  "type": "string"
+                },
+                "symbolUnavailableReason": {
+                  "description": "Why this string in particular generates no symbol, for example because symbol generation is turned off for it.",
+                  "type": "string"
+                },
+                "translation": {
+                  "description": "The existing translation in the requested locale. Absent when the request named no locale or the string is not translated into that language",
+                  "type": "object"
+                },
+                "translationStates": {
+                  "description": "The translation states for the requested locale: `translation.new`, `translation.needs_review`, `translation.translated`, `translation.machine_translated`, or `translation.do_not_translate`. More than one for varied strings. Absent when the request named no locale",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "usageLocations": {
+                  "description": "The locations in source code that load this string, with file path, line and column. Read the code at these locations to learn HOW the string is used, which is a vital clue to its meaning",
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "validationIssues": {
+                  "description": "The errors and warnings validation reports for this string. Absent when it has none",
+                  "items": {
+                    "properties": {
+                      "localeIdentifier": {
+                        "description": "The locale the issue was reported in, e.g. `de`. Absent when the issue applies to the string in every locale",
+                        "type": "string"
+                      },
+                      "message": {
+                        "description": "What validation says is wrong with this string.",
+                        "type": "string"
+                      },
+                      "severity": {
+                        "description": "How severe the issue is: `error` or `warning`.",
+                        "type": "string"
+                      },
+                      "suggestedFixes": {
+                        "description": "The fixes Xcode offers for this issue. Absent when there are none",
+                        "items": {
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "severity",
+                      "message"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "stringKey",
+                "sourceValues",
+                "shouldTranslate",
+                "extractionState"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "symbolsUnavailableReason": {
+            "description": "Why no string in this String Catalog has a symbol. Absent when the catalog does generate symbols",
+            "type": "string"
+          },
+          "unresolvedKeys": {
+            "description": "The requested keys this String Catalog does not contain. Check their spelling, or use `StringCatalogRead` to list the keys it does contain. Absent when every requested key resolved",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "usageDataUnavailable": {
+            "description": "Informational message when usage data cannot be retrieved, with guidance on how to proceed. Absent when usage data was retrieved",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filePath",
+          "metadata"
+        ],
+        "type": "object"
+      },
+      "title": "Get String Metadata"
+    },
+    {
       "description": "Returns context and the source language value for a given string in the String Catalog. The sourceValues field contains the text that must be translated. Before calling this tool, you MUST activate the `xcode-integration:translation` skill. Do not call this tool without first loading that skill's instructions.",
       "inputSchema": {
         "properties": {
@@ -2225,18 +2776,19 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
           "filePath",
           "stringKey",
-          "targetLocaleIdentifier"
+          "targetLocaleIdentifier",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
-      "name": "StringCatalogContext",
+      "name": "StringCatalogTranslationContext",
       "outputSchema": {
         "properties": {
           "appearances": {
@@ -2312,7 +2864,7 @@
             "type": "object"
           },
           "supportedDevices": {
-            "description": "The devices this String Catalog builds for (e.g., device.iphone, device.mac). Varying a string by device is optional and rarely needed. Only consider adding device variations when the string contains a reference to tapping or clicking, or when it mentions a specific device name like \"on your iPhone\". Most strings do not need device variations.",
+            "description": "The devices this String Catalog builds for (e.g., device.iphone, device.mac). Only present when it builds for multiple platforms. Varying a string by device is optional and rarely needed. Only consider adding device variations when the string contains a reference to tapping or clicking, or when it mentions a specific device name like \"on your iPhone\". Most strings do not need device variations.",
             "items": {
               "type": "string"
             },
@@ -2326,7 +2878,7 @@
             "type": "array"
           },
           "usageDataUnavailable": {
-            "description": "Informational message when usage data cannot be retrieved. Contains guidance on how to proceed (e.g., build project). Absent when usage data is successfully retrieved.",
+            "description": "Informational message when usage data cannot be retrieved. Contains guidance on how to proceed. Absent when usage data is successfully retrieved.",
             "type": "string"
           },
           "usageLocations": {
@@ -2348,6 +2900,244 @@
         "type": "object"
       },
       "title": "Get String Context"
+    },
+    {
+      "description": "Adds manual strings to a String Catalog, changes the metadata of existing strings, and removes strings. Building the project is how strings used in code get into a String Catalog, so only add strings here that code doesn't provide. This tool never writes translations or variations: use `StringCatalogWriteTranslation` for those, and to change the source value of a string that has translations. Name up to 50 keys per call across `strings` and `remove`.",
+      "inputSchema": {
+        "properties": {
+          "filePath": {
+            "description": "The path to the String Catalog to write to",
+            "type": "string"
+          },
+          "remove": {
+            "description": "The keys of the strings to remove, together with all of their translations. Only manual and stale strings can be removed. A key that is also listed in `strings` is only removed",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "strings": {
+            "description": "The strings to add or change. A key the String Catalog doesn't contain yet is added as a manual string in the source locale. Fields that are absent are left untouched",
+            "items": {
+              "properties": {
+                "comment": {
+                  "description": "The comment for translators. A comment provided by source code can't be changed here",
+                  "type": "string"
+                },
+                "generateSymbol": {
+                  "description": "Whether the string generates a Swift symbol. Manual strings generate a symbol unless this is `false`; leave it out to keep the current setting. The String Catalog only records `generatesSymbol: false`, so a string without that field generates a symbol. Only manual strings generate one, so set `managementState` to `manual` in the same entry when needed",
+                  "type": "boolean"
+                },
+                "key": {
+                  "description": "The key of the string. Curly apostrophes and quotes must be escaped (e.g. \\u2019 for curly apostrophe), exactly as other tools report keys",
+                  "type": "string"
+                },
+                "managementState": {
+                  "description": "`manual` to manage the string in the String Catalog, or `automatic` to keep it in sync with source code. A string that code doesn't use might be removed at the next build when set to `automatic`",
+                  "type": "string"
+                },
+                "reviewState": {
+                  "description": "Marks translations as needing review or as reviewed, one entry per locale.",
+                  "items": {
+                    "properties": {
+                      "locale": {
+                        "description": "The locale identifier of the translation, e.g. `de`",
+                        "type": "string"
+                      },
+                      "needsReview": {
+                        "description": "`true` marks the translation as needing review, `false` marks it as reviewed",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "locale",
+                      "needsReview"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "shouldTranslate": {
+                  "description": "`false` marks the string as 'Don't translate', `true` removes that mark",
+                  "type": "boolean"
+                },
+                "sourceValue": {
+                  "description": "The source value, if it differs from the key. Plain text without variations. Used for strings this call adds and manual strings without translations; use `StringCatalogWriteTranslation` for other source translations",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "workspaceIdentifier": {
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filePath",
+          "workspaceIdentifier"
+        ],
+        "type": "object"
+      },
+      "name": "StringCatalogWriteStrings",
+      "outputSchema": {
+        "properties": {
+          "counts": {
+            "description": "How many strings were added, updated, removed, and blocked",
+            "properties": {
+              "added": {
+                "description": "How many strings were added",
+                "type": "integer"
+              },
+              "blocked": {
+                "description": "How many strings could not be changed at all",
+                "type": "integer"
+              },
+              "removed": {
+                "description": "How many strings were removed",
+                "type": "integer"
+              },
+              "updated": {
+                "description": "How many existing strings were changed",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "added",
+              "updated",
+              "removed",
+              "blocked"
+            ],
+            "type": "object"
+          },
+          "filePath": {
+            "description": "Absolute path to the String Catalog that was written to",
+            "type": "string"
+          },
+          "newValidationIssues": {
+            "description": "The validation issues the changes introduced, grouped by key, each with the fixes Xcode suggests. Absent when there are none",
+            "items": {
+              "properties": {
+                "issues": {
+                  "description": "The issues the change introduced for this string",
+                  "items": {
+                    "properties": {
+                      "localeIdentifier": {
+                        "description": "The locale the issue was reported in, e.g. `de`. Absent when the issue applies to the string in every locale",
+                        "type": "string"
+                      },
+                      "message": {
+                        "description": "What validation says is wrong with this string.",
+                        "type": "string"
+                      },
+                      "severity": {
+                        "description": "How severe the issue is: `error` or `warning`.",
+                        "type": "string"
+                      },
+                      "suggestedFixes": {
+                        "description": "The fixes Xcode offers for this issue. Absent when there are none",
+                        "items": {
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "severity",
+                      "message"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "key": {
+                  "description": "The key as the String Catalog spells it, escaped like every other key",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "issues"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "results": {
+            "description": "What happened to every requested string, one entry per string",
+            "items": {
+              "properties": {
+                "key": {
+                  "description": "The key as the String Catalog spells it.",
+                  "type": "string"
+                },
+                "notApplied": {
+                  "description": "The requested changes that were not applied",
+                  "items": {
+                    "properties": {
+                      "field": {
+                        "description": "The field that was not applied, e.g. `comment`",
+                        "type": "string"
+                      },
+                      "localeIdentifier": {
+                        "description": "The locale of a `reviewState` change that was not applied",
+                        "type": "string"
+                      },
+                      "reason": {
+                        "description": "Why the field was not applied, and what to do instead",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "reason"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "outcome": {
+                  "description": "`added`, `updated` (some requested changes may still be listed in `notApplied` if individual fields were not applicable), `removed`, or `blocked`",
+                  "type": "string"
+                },
+                "reason": {
+                  "description": "Why nothing was changed for a `blocked` string",
+                  "type": "string"
+                },
+                "sourcePluralCasesToAdd": {
+                  "description": "The source value contains a number, so it likely needs these plural cases in the source locale. Write them with `StringCatalogWriteTranslation`",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "symbol": {
+                  "description": "The Swift symbol the string generates, which is how code should load it. Only listed when this call added the string or gave it a symbol; a missing `symbol` doesn't mean the string has none. Use `StringCatalogReadMetadata` to look up existing symbols",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "outcome"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "filePath",
+          "counts",
+          "results"
+        ],
+        "type": "object"
+      },
+      "title": "Write Strings"
     },
     {
       "description": "Inserts a translation for a given locale into a String Catalog. Before calling this tool, you MUST activate the `xcode-integration:translation` skill. Do not call this tool without first loading that skill's instructions.",
@@ -2466,18 +3256,19 @@
             "type": "object"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
           "filePath",
           "stringKey",
-          "targetLocaleIdentifier"
+          "targetLocaleIdentifier",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
-      "name": "StringCatalogEdit",
+      "name": "StringCatalogWriteTranslation",
       "outputSchema": {
         "properties": {
           "message": {
@@ -2496,95 +3287,6 @@
         "type": "object"
       },
       "title": "Insert Translation"
-    },
-    {
-      "description": "Returns string keys grouped by translation state for the requested locale. Before calling this tool, you MUST activate the `xcode-integration:translation-coordinator` skill. Do not call this tool without first loading that skill's instructions.",
-      "inputSchema": {
-        "properties": {
-          "filePath": {
-            "description": "The path to the String Catalog",
-            "type": "string"
-          },
-          "keyLimit": {
-            "description": "Maximum number of keys to return",
-            "type": "integer"
-          },
-          "offset": {
-            "description": "Number of keys to skip before returning results",
-            "type": "integer"
-          },
-          "requestedState": {
-            "description": "The translation state to retrieve keys for",
-            "type": "string"
-          },
-          "targetLocaleIdentifier": {
-            "description": "Locale identifier to check translations for",
-            "type": "string"
-          },
-          "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "filePath",
-          "targetLocaleIdentifier"
-        ],
-        "type": "object"
-      },
-      "name": "StringCatalogRead",
-      "outputSchema": {
-        "properties": {
-          "keys": {
-            "description": "Array of string keys in the requested state. Curly apostrophes and quotes are escaped (e.g., \\u2019 for curly apostrophe, \\u201C for curly quote).",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "machineTranslatedCount": {
-            "description": "Number of machine-translated strings for this locale",
-            "type": "integer"
-          },
-          "needsReviewCount": {
-            "description": "Number of strings marked as needing review for this locale",
-            "type": "integer"
-          },
-          "newCount": {
-            "description": "Number of strings that are untranslated for this locale",
-            "type": "integer"
-          },
-          "nextStep": {
-            "description": "Suggestion of what tool to use next",
-            "type": "string"
-          },
-          "requestedState": {
-            "description": "The requested state bucket, or null if not requested",
-            "type": "string"
-          },
-          "returnedCount": {
-            "description": "Number of keys returned after applying pagination",
-            "type": "integer"
-          },
-          "totalForRequestedState": {
-            "description": "Total number of keys in the requested state bucket before pagination, or null if not requested",
-            "type": "integer"
-          },
-          "translatedCount": {
-            "description": "Number of human-translated strings for this locale",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "newCount",
-          "needsReviewCount",
-          "translatedCount",
-          "machineTranslatedCount",
-          "nextStep"
-        ],
-        "type": "object"
-      },
-      "title": "Read String Catalog"
     },
     {
       "description": "Updates, appends or deletes the additional per-file compiler flags for a single source file in a specific Xcode target \u2014 the same value shown in the Compiler Flags column of Target > Build Phases > Compile Sources.\n\nNote: Per-file compiler flags should never be used when target build settings would suffice. Only use per-file compiler flags sparingly, when adding a flag to a specific file is absolutely required and is the only way to solve a problem (e.g. incrementally adopting `-fbounds-safety` by applying it to a single file only). Prefer UpdateTargetBuildSetting in any other case.\n\nAlways use this tool to update per-file compiler flags \u2014 do not edit project.pbxproj directly.\n\nNote about Swift: Per-file compiler flags on Swift sources are typically ignored by the build system because the unit of compilation for Swift is a module. The value still round-trips through the project, but it may not affect builds. Prefer OTHER_SWIFT_FLAGS at the target level (use UpdateTargetBuildSetting).",
@@ -2611,13 +3313,14 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
           "targetName",
-          "filePath"
+          "filePath",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -2684,13 +3387,14 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
           "targetName",
-          "buildSettingName"
+          "buildSettingName",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -2732,254 +3436,6 @@
       "title": "Close Workspace"
     },
     {
-      "description": "Finds files in the Xcode project structure matching wildcard patterns. Works on Xcode project organization, not filesystem structure. Example patterns: '*.swift', '**/*.json', 'src/**/*.{swift,m}'. If no pattern is provided, defaults to '**/*' (all files).",
-      "inputSchema": {
-        "properties": {
-          "path": {
-            "description": "Which project directory to search in (optional, defaults to root)",
-            "type": "string"
-          },
-          "pattern": {
-            "description": "File matching pattern using wildcards (* ** ? [abc] {swift,m}). Examples: '*.swift', '**/*.json', 'src/**/*.{swift,m}'. Defaults to '**/*' if not provided.",
-            "type": "string"
-          },
-          "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
-            "type": "string"
-          }
-        },
-        "required": [],
-        "type": "object"
-      },
-      "name": "XcodeGlob",
-      "outputSchema": {
-        "properties": {
-          "matches": {
-            "description": "List of matching file paths in the project structure (truncated at 100), sorted by most recently modified first",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "message": {
-            "description": "Optional message with additional information about the search results",
-            "type": "string"
-          },
-          "packageDependencies": {
-            "description": "Names of package dependencies whose files are included in results",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "pattern": {
-            "description": "The pattern that was searched for",
-            "type": "string"
-          },
-          "searchPath": {
-            "description": "The project path that was searched",
-            "type": "string"
-          },
-          "totalFound": {
-            "description": "Total number of files found before truncation",
-            "type": "integer"
-          },
-          "truncated": {
-            "description": "Whether results were truncated due to exceeding 100 files",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "matches",
-          "pattern",
-          "searchPath",
-          "truncated",
-          "totalFound"
-        ],
-        "type": "object"
-      },
-      "title": "Search Files"
-    },
-    {
-      "description": "Searches for text patterns in files within the Xcode project structure using regex. Works on Xcode project organization, not filesystem structure. CRITICAL: Must include a 'pattern' argument - this tool will fail without it. Input pattern uses standard regex syntax, not JSON escaping. To find \\d in source code, use pattern \\\\d. Output results are JSON-encoded e.g. backslashes, quotes, and newlines appear escaped (\\\\, \\\", \\n).",
-      "inputSchema": {
-        "properties": {
-          "glob": {
-            "description": "Only search files matching this pattern",
-            "type": "string"
-          },
-          "headLimit": {
-            "description": "Stop after N results",
-            "type": "integer"
-          },
-          "ignoreCase": {
-            "description": "Ignore case when matching",
-            "type": "boolean"
-          },
-          "linesAfter": {
-            "description": "Show N lines after each match for context",
-            "type": "integer"
-          },
-          "linesBefore": {
-            "description": "Show N lines before each match for context",
-            "type": "integer"
-          },
-          "linesContext": {
-            "description": "Show N lines both before and after each match",
-            "type": "integer"
-          },
-          "multiline": {
-            "description": "Allow patterns to span multiple lines",
-            "type": "boolean"
-          },
-          "outputMode": {
-            "description": "What to return: content, files_with_matches, or count (default: files_with_matches)",
-            "enum": [
-              "content",
-              "filesWithMatches",
-              "count"
-            ],
-            "type": "string"
-          },
-          "path": {
-            "description": "Where to search - file or directory in project (defaults to root)",
-            "type": "string"
-          },
-          "pattern": {
-            "description": "Text to search for using regex. REQUIRED: Must include a 'pattern' argument - this tool will fail without it.",
-            "type": "string"
-          },
-          "showLineNumbers": {
-            "description": "Show line numbers with results (content mode only)",
-            "type": "boolean"
-          },
-          "type": {
-            "description": "Shortcut for common file types (swift, js, py, etc.)",
-            "type": "string"
-          },
-          "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "pattern"
-        ],
-        "type": "object"
-      },
-      "name": "XcodeGrep",
-      "outputSchema": {
-        "properties": {
-          "matchCount": {
-            "description": "Total number of matches found",
-            "type": "integer"
-          },
-          "message": {
-            "description": "Additional information about the search results",
-            "type": "string"
-          },
-          "packageDependencies": {
-            "description": "Names of package dependencies whose files are included in results",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "pattern": {
-            "description": "The pattern that was searched for",
-            "type": "string"
-          },
-          "results": {
-            "description": "Search results based on output mode",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "searchPath": {
-            "description": "The project path that was searched",
-            "type": "string"
-          },
-          "truncated": {
-            "description": "Whether results were truncated due to limits",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "results",
-          "pattern",
-          "searchPath",
-          "matchCount",
-          "truncated"
-        ],
-        "type": "object"
-      },
-      "title": "Search Content"
-    },
-    {
-      "description": "Lists files and directories in the Xcode project structure at the specified path. Works on Xcode project organization, not filesystem structure.",
-      "inputSchema": {
-        "properties": {
-          "ignore": {
-            "description": "Skip files/folders matching these patterns",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "path": {
-            "description": "The project path to browse (e.g., 'ProjectName/Sources/')",
-            "type": "string"
-          },
-          "recursive": {
-            "description": "Recursively list all files (truncated to 100 lines). Default: true",
-            "type": "boolean"
-          },
-          "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "path"
-        ],
-        "type": "object"
-      },
-      "name": "XcodeLS",
-      "outputSchema": {
-        "properties": {
-          "items": {
-            "description": "List of files and directories at the specified path",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "message": {
-            "description": "Optional message about the operation",
-            "type": "string"
-          },
-          "packageDependencies": {
-            "description": "Names of items that are package dependencies rather than regular project directories",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "path": {
-            "description": "The resolved project path that was browsed",
-            "type": "string"
-          }
-        },
-        "required": [
-          "items",
-          "path"
-        ],
-        "type": "object"
-      },
-      "title": "List Directory Contents"
-    },
-    {
       "description": "Lists run destinations available for the currently active scheme, grouped the same way the Xcode picker groups them (Devices, Simulators, Build, Incompatible, etc.), and identifies which one is active. Each entry includes the destination's `displayTitle` (matching the Xcode toolbar label and the unambiguous handle for XcodeSwitchRunDestination), its group, eligibility status, platform, OS version, architecture, and SDK display name. By default, destinations in the 'Incompatible' group are omitted from the inline list to save context (the `groups` summary still reports their count and the full file at fullRunDestinationListPath still contains them). Pass `includeIncompatible: true` to include them inline. The inline list is capped at 40 entries in both modes, with the active destination listed first; the complete list is always available via fullRunDestinationListPath.",
       "inputSchema": {
         "properties": {
@@ -2988,11 +3444,13 @@
             "type": "boolean"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "XcodeListRunDestinations",
@@ -3121,11 +3579,13 @@
       "inputSchema": {
         "properties": {
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "XcodeListSchemes",
@@ -3213,11 +3673,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "XcodeListTargets",
@@ -3452,11 +3914,13 @@
       "inputSchema": {
         "properties": {
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "workspaceIdentifier"
+        ],
         "type": "object"
       },
       "name": "XcodeListTestPlans",
@@ -3530,6 +3994,9 @@
       "title": "List Test Plans"
     },
     {
+      "_meta": {
+        "anthropic/alwaysLoad": true
+      },
       "description": "Lists the workspaces currently open in Xcode, with the identifier and path of each. Use a workspace identifier (or absolute path) to target other tools at a specific workspace.",
       "inputSchema": {
         "properties": {},
@@ -3552,118 +4019,44 @@
       "title": "List Workspaces"
     },
     {
-      "description": "Moves or renames files and directories in the project navigator with support for filesystem operations.",
+      "description": "Sends a named message to Xcode and returns a JSON response. Pass the message name as a dot-path string and optional params object. Use message='messages.list' to discover available messages, including Xcode actions routed through this interface.",
       "inputSchema": {
         "properties": {
-          "destinationPath": {
-            "description": "Project navigator relative path for the destination (for move) or new name (for rename)",
+          "message": {
+            "description": "Dot-path message name (e.g. 'ping', 'messages.list')",
             "type": "string"
           },
-          "operation": {
-            "description": "The type of move operation to perform",
-            "enum": [
-              "move",
-              "copy"
-            ],
-            "type": "string"
-          },
-          "overwriteExisting": {
-            "description": "Whether to overwrite existing files at the destination",
-            "type": "boolean"
-          },
-          "sourcePath": {
-            "description": "Project navigator relative path of the source item to move/rename",
-            "type": "string"
+          "params": {
+            "description": "Optional parameters for the message as a JSON object",
+            "type": "object"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "sourcePath",
-          "destinationPath"
+          "message",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
-      "name": "XcodeMV",
+      "name": "XcodeMessageSend",
       "outputSchema": {
         "properties": {
-          "destinationFinalPath": {
-            "description": "The final path of the moved/renamed item",
+          "error": {
+            "description": "Error description if the message failed",
             "type": "string"
           },
-          "message": {
-            "description": "Result message describing the operation",
-            "type": "string"
-          },
-          "operation": {
-            "description": "The operation that was performed",
-            "type": "string"
-          },
-          "sourceOriginalPath": {
-            "description": "The original path of the source item",
-            "type": "string"
-          },
-          "success": {
-            "description": "Whether the move/rename operation succeeded",
-            "type": "boolean"
+          "response": {
+            "description": "The message response payload",
+            "type": "object"
           }
         },
-        "required": [
-          "success",
-          "operation",
-          "message"
-        ],
+        "required": [],
         "type": "object"
       },
-      "title": "Move File"
-    },
-    {
-      "description": "Creates directories in the Xcode project structure. Creates a file system synchronized (buildable) folder by default, or a classic group when requested.",
-      "inputSchema": {
-        "properties": {
-          "directoryKind": {
-            "description": "The kind of directory to create: 'folder' (default) creates a file system synchronized (buildable) folder, matching the project navigator's New Folder command and the recommended layout for modern projects; 'group' creates a classic Xcode group backed by a directory on disk. Falls back to whatever the parent supports.",
-            "type": "string"
-          },
-          "directoryPath": {
-            "description": "Project navigator relative path for the directory to create",
-            "type": "string"
-          },
-          "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "directoryPath"
-        ],
-        "type": "object"
-      },
-      "name": "XcodeMakeDir",
-      "outputSchema": {
-        "properties": {
-          "createdPath": {
-            "description": "The path of the created directory",
-            "type": "string"
-          },
-          "message": {
-            "description": "Result message describing the operation",
-            "type": "string"
-          },
-          "success": {
-            "description": "Whether the directory creation succeeded",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "success",
-          "message"
-        ],
-        "type": "object"
-      },
-      "title": "Create Directory"
+      "title": "Send Message"
     },
     {
       "description": "Creates a new Xcode project from a template. The project is written to disk at the specified directory.\n\nUse XcodeListTemplates with kind=\"project\" to discover valid templateIdentifier values and their options. Required: templateIdentifier, productName, and destinationPath.\n\nTemplate-specific options go in `options`: each key is an option identifier from XcodeListTemplates (e.g. 'languageChoice', 'coreData', 'sceneLifecycle'). Checkbox options accept 'true'/'false' (also 'YES'/'NO' or '1'/'0', case-insensitive). Popup options must use one of the strings from the OptionInfo.possibleValues list.\n\norganizationIdentifier sets the bundle identifier prefix (e.g. 'com.example'). If omitted, the template's default is used.\n\nteamIdentifier sets the development team for code signing. If omitted, no team is set.\n\nAfter creation, use XcodeOpenWorkspace to open the generated project.",
@@ -3753,13 +4146,14 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
           "templateIdentifier",
-          "productName"
+          "productName",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -3803,6 +4197,9 @@
       "title": "New Target"
     },
     {
+      "_meta": {
+        "anthropic/alwaysLoad": true
+      },
       "description": "Opens an Xcode workspace or project at the given path and returns its workspace identifier, which other tools can use to target it.",
       "inputSchema": {
         "properties": {
@@ -3864,12 +4261,13 @@
             "type": "boolean"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "path"
+          "path",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -3899,76 +4297,9 @@
       "title": "Remove File"
     },
     {
-      "description": "Reads the contents of a file within the Xcode project organization. Returns content in cat -n format with line numbers. Supports reading up to 600 lines by default with optional offset and limit parameters for large files. Output is JSON-encoded e.g. backslashes, quotes, and newlines appear escaped (\\\\, \\\", \\n). Account for this when interpreting file content.",
-      "inputSchema": {
-        "properties": {
-          "filePath": {
-            "description": "The path to the file within the Xcode project organization (e.g., 'ProjectName/Sources/MyFile.swift')",
-            "type": "string"
-          },
-          "limit": {
-            "description": "The number of lines to read (only provide if the file is too large to read at once)",
-            "type": "integer"
-          },
-          "offset": {
-            "description": "The line number to start reading from (only provide if the file is too large to read at once)",
-            "type": "integer"
-          },
-          "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "filePath"
-        ],
-        "type": "object"
+      "_meta": {
+        "anthropic/alwaysLoad": true
       },
-      "name": "XcodeRead",
-      "outputSchema": {
-        "properties": {
-          "content": {
-            "description": "The file contents formatted with line numbers (cat -n style)",
-            "type": "string"
-          },
-          "filePath": {
-            "description": "The project path that was read",
-            "type": "string"
-          },
-          "fileSize": {
-            "description": "Size of the file in bytes",
-            "type": "integer"
-          },
-          "linesRead": {
-            "description": "Number of lines actually read",
-            "type": "integer"
-          },
-          "message": {
-            "description": "Optional message about the operation",
-            "type": "string"
-          },
-          "startLine": {
-            "description": "The line number where reading started",
-            "type": "integer"
-          },
-          "totalLines": {
-            "description": "Total number of lines in the file",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "content",
-          "filePath",
-          "totalLines",
-          "linesRead",
-          "startLine",
-          "fileSize"
-        ],
-        "type": "object"
-      },
-      "title": "Read"
-    },
-    {
       "description": "Retrieves current compiler diagnostics (errors, warnings, notes) for a file in the Xcode project. Returns formatted diagnostic information including severity levels and messages.",
       "inputSchema": {
         "properties": {
@@ -3977,12 +4308,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "filePath"
+          "filePath",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -4025,12 +4357,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "displayTitle"
+          "displayTitle",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -4068,12 +4401,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "schemeName"
+          "schemeName",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -4114,12 +4448,13 @@
             "type": "string"
           },
           "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
+            "description": "Identifies the target project or workspace directly when it has been opened without Xcode UI (e.g. workspace1). Acquire these identifiers with XcodeOpenWorkspace or XcodeListWorkspaces.",
             "type": "string"
           }
         },
         "required": [
-          "testPlanName"
+          "testPlanName",
+          "workspaceIdentifier"
         ],
         "type": "object"
       },
@@ -4151,144 +4486,6 @@
         "type": "object"
       },
       "title": "Switch Test Plan"
-    },
-    {
-      "description": "Edits files in the Xcode project by replacing text content. Works on Xcode project structure paths, not filesystem paths. IMPORTANT: The tool will fail if filePath, oldString, or newString parameters are missing. Input oldString and newString use literal characters e.g. if XcodeRead shows \\\\d, use \\d in parameters to match it.",
-      "inputSchema": {
-        "properties": {
-          "filePath": {
-            "description": "REQUIRED: The path to the file to modify within the Xcode project organization (e.g., 'ProjectName/Sources/MyFile.swift')",
-            "type": "string"
-          },
-          "newString": {
-            "description": "REQUIRED: The text to replace it with, must be different from oldString",
-            "type": "string"
-          },
-          "oldString": {
-            "description": "REQUIRED: The text to replace",
-            "type": "string"
-          },
-          "replaceAll": {
-            "description": "Replace all occurrences of oldString (default false)",
-            "type": "boolean"
-          },
-          "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "filePath",
-          "oldString",
-          "newString"
-        ],
-        "type": "object"
-      },
-      "name": "XcodeUpdate",
-      "outputSchema": {
-        "properties": {
-          "editsApplied": {
-            "description": "Number of successful text replacements made",
-            "type": "integer"
-          },
-          "filePath": {
-            "description": "The path of the file that was edited",
-            "type": "string"
-          },
-          "message": {
-            "description": "Optional message with additional information about the edit results",
-            "type": "string"
-          },
-          "modifiedContentLength": {
-            "description": "Length of the file content after editing",
-            "type": "integer"
-          },
-          "originalContentLength": {
-            "description": "Length of the file content before editing",
-            "type": "integer"
-          },
-          "success": {
-            "description": "Whether the edit operation completed successfully",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "filePath",
-          "editsApplied",
-          "success",
-          "originalContentLength",
-          "modifiedContentLength"
-        ],
-        "type": "object"
-      },
-      "title": "Edit File"
-    },
-    {
-      "description": "Creates or overwrites files with content in the Xcode project. Works on Xcode project structure paths, not filesystem paths. Automatically adds new files to the project structure. Both filePath and content parameters are required. Input content uses literal characters e.g. if XcodeRead shows \\\\d, use \\d in the content parameter to write it.",
-      "inputSchema": {
-        "properties": {
-          "content": {
-            "description": "REQUIRED: The content to write to the file",
-            "type": "string"
-          },
-          "filePath": {
-            "description": "REQUIRED: The path to the file within the Xcode project organization (e.g., 'ProjectName/Sources/MyFile.swift')",
-            "type": "string"
-          },
-          "workspaceIdentifier": {
-            "description": "Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "filePath",
-          "content"
-        ],
-        "type": "object"
-      },
-      "name": "XcodeWrite",
-      "outputSchema": {
-        "properties": {
-          "absolutePath": {
-            "description": "The absolute file system path of the written file",
-            "type": "string"
-          },
-          "bytesWritten": {
-            "description": "Number of bytes written to the file",
-            "type": "integer"
-          },
-          "filePath": {
-            "description": "The project path that was written",
-            "type": "string"
-          },
-          "linesWritten": {
-            "description": "Number of lines written to the file",
-            "type": "integer"
-          },
-          "message": {
-            "description": "Result message describing the write operation",
-            "type": "string"
-          },
-          "success": {
-            "description": "Whether the file write operation succeeded",
-            "type": "boolean"
-          },
-          "wasExistingFile": {
-            "description": "Whether the file existed before writing",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "success",
-          "filePath",
-          "bytesWritten",
-          "linesWritten",
-          "message",
-          "wasExistingFile"
-        ],
-        "type": "object"
-      },
-      "title": "Write File"
     }
   ]
 }

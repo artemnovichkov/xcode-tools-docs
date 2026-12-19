@@ -73,4 +73,6 @@ Two things are worth knowing before enabling this:
 
 Every tool that takes a `tabIdentifier` in a window takes a **`workspaceIdentifier`** instead: *"Identifies the target workspace directly (used in headless mode): its workspace identifier (e.g. workspace1) or its absolute path."* It accepts either the identifier returned by `XcodeOpenWorkspace`/`XcodeListWorkspaces` (in practice something like `workspace-LKfjPJCMBL`) or the absolute path of the project. Prompts, skills, and scripts that hardcode `tabIdentifier` need updating for headless mode.
 
+> **Xcode 27.3:** `workspaceIdentifier` is required, and only identifiers from `XcodeOpenWorkspace`/`XcodeListWorkspaces` work — an absolute path returns `Unknown workspace identifier`. The headless server also no longer lists `XcodeLS`, `XcodeGlob`, `XcodeGrep`, `XcodeRead`, `XcodeWrite`, `XcodeUpdate`, `XcodeMakeDir`, and `XcodeMV`; use your agent's own file tools. See [Xcode 27.3](../CHANGELOG.md#xcode-273).
+
 [`DocumentationSearch`](tools.md#documentationsearch) behaves the same in both modes: listed once its documentation asset is installed, absent from `tools/list` while it isn't.

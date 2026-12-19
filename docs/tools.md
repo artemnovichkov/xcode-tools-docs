@@ -9,6 +9,8 @@ nav_order: 2
 
 The reference uses `tabIdentifier` for tools that target an Xcode window. In [headless mode](headless.md#headless-mode), those tools use `workspaceIdentifier` instead. Workspace management tools below document their own parameters. See the [schemas](schemas.md#schema) for the tool definitions captured in each mode.
 
+> **Xcode 27.3:** `tabIdentifier`/`workspaceIdentifier` is required on every tool that takes it. The tables below mark it optional, as in Xcode 27. See [Xcode 27.3](../CHANGELOG.md#xcode-273).
+
 ## Tools at a glance
 
 Each tool links to its full entry in the [tool reference](#tool-reference).
@@ -27,6 +29,7 @@ Grouped the way Apple groups them in its *Xcode MCP Tools for Agents* overview (
 | [XcodeListTemplates](#xcodelisttemplates) | List project/target templates and their options |
 | [XcodeNewProject](#xcodenewproject) | Create a project from a template |
 | [XcodeNewTarget](#xcodenewtarget) | Add a target from a template |
+| [XcodeMessageSend](#xcodemessagesend) | Send a named message to Xcode *(27.3)* |
 
 **[Files](#files)** — the familiar file tools, but through the project navigator
 
@@ -87,6 +90,7 @@ Grouped the way Apple groups them in its *Xcode MCP Tools for Agents* overview (
 | [GetTestList](#gettestlist) | Discover test identifiers |
 | [RunAllTests](#runalltests) | Run the whole test plan |
 | [RunSomeTests](#runsometests) | Run specific tests by identifier |
+| [GetCodeCoverage](#getcodecoverage) | Read coverage from the last test run *(27.3)* |
 
 **[Devices and Simulators](#devices-and-simulators)** — drive a simulator or device and see what happened
 
@@ -104,8 +108,11 @@ Grouped the way Apple groups them in its *Xcode MCP Tools for Agents* overview (
 |---|---|
 | [LocalizationPlanner](#localizationplanner) | Prepare the project for a locale — call first |
 | [StringCatalogRead](#stringcatalogread) | List keys by translation state for a locale |
-| [StringCatalogContext](#stringcatalogcontext) | Get the source text and context for a key |
-| [StringCatalogEdit](#stringcatalogedit) | Write a translation |
+| [StringCatalogTranslationContext](#stringcatalogtranslationcontext) | Get the source text and context for a key — `StringCatalogContext` before 27.3 |
+| [StringCatalogWriteTranslation](#stringcatalogwritetranslation) | Write a translation — `StringCatalogEdit` before 27.3 |
+| [LocalizationStatus](#localizationstatus) | Count remaining localization work *(27.3)* |
+| [StringCatalogReadMetadata](#stringcatalogreadmetadata) | Get state, symbol, and issues for keys *(27.3)* |
+| [StringCatalogWriteStrings](#stringcatalogwritestrings) | Add, change, or remove strings *(27.3)* |
 
 **[Crashes and Performance](#crashes-and-performance)** — field data from real users
 
@@ -248,9 +255,28 @@ XcodeNewTarget(
 )
 ```
 
+### XcodeMessageSend
+
+> New in Xcode 27.3.
+
+Sends a named message to Xcode and returns a JSON `response`, or an `error` description. Use `messages.list` to discover available messages; 27.3 returns `messages.list`, `messages.schema`, and `ping`. In headless mode the call currently fails with `Missing required key 'tabIdentifier'`.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `tabIdentifier` | string | Yes | Workspace tab identifier |
+| `message` | string | Yes | Dot-path message name (e.g. `ping`, `messages.list`) |
+| `params` | object | No | Parameters for the message |
+
+**Example:**
+```
+XcodeMessageSend(tabIdentifier: "...", message: "messages.list")
+```
+
 ---
 
 ## Files
+
+> **Xcode 27.3:** only `XcodeRM` is available in headless mode; the other tools in this section are listed by the windowed server only.
 
 ### XcodeLS
 
@@ -506,9 +532,9 @@ Gets all build settings for an Xcode target. Use this rather than reading `proje
 | `tabIdentifier` | string | No | Workspace tab identifier |
 | `targetName` | string | Yes | Target name |
 | `projectPath` | string | No | Path to the owning `.xcodeproj`; only needed when the target name is ambiguous |
-| `buildSettingNames` | string[] | No | *Xcode 27.3 beta 1.* Build setting names to return (e.g. `PRODUCT_NAME`, `SWIFT_*`). Case-insensitive, surrounding whitespace ignored, `*` matches any sequence of characters. Omitted → all settings; empty list → none |
+| `buildSettingNames` | string[] | No | *Xcode 27.3.* Build setting names to return (e.g. `PRODUCT_NAME`, `SWIFT_*`). Case-insensitive, surrounding whitespace ignored, `*` matches any sequence of characters. Omitted → all settings; empty list → none |
 
-*Xcode 27.3 beta 1:* the output adds a required `notFound` — requested names or patterns that matched nothing; empty when `buildSettingNames` is omitted.
+*Xcode 27.3:* the output adds a required `notFound` — requested names or patterns that matched nothing; empty when `buildSettingNames` is omitted.
 
 **Example:**
 ```
@@ -755,7 +781,7 @@ Builds and renders a SwiftUI preview, returning a snapshot of the resulting UI. 
 
 > **Xcode 27.2:** the output is reorganized. The discovery fields move into one `supportedOverrides` object: `localizations`, `previewVariants`, `canvasControls`, `renderDestinations`, and the new `displayModes`. The snapshot path moves from `previewSnapshotPath` to `snapshot.path`. The render destination can be picked: pass an `identifier` from `supportedOverrides.renderDestinations` in `preferredRenderDestination`; `renderedDestination` gains a required `identifier`. `displayMode: "interactive"` renders the preview live and snapshots it after `snapshotDelay` seconds. `canvasControls.groupItems` entries are `{index, title?}` objects, and `errors` is always present. See [Xcode 27.2](../CHANGELOG.md#xcode-272).
 
-> **Xcode 27.3 beta 1:** the output adds `producibleOutputsByMode` — for each display mode the preview supports, a `displayMode` name and the `outputs` it produces. Fields not listed are omitted from the output for that mode. Per the release notes, snapshot filenames and metadata include the applied overrides, and interactive delayed snapshots work for macOS previews. See [Xcode 27.3 beta 1](../CHANGELOG.md#xcode-273-beta-1).
+> **Xcode 27.3:** the output adds `producibleOutputsByMode` — for each display mode the preview supports, a `displayMode` name and the `outputs` it produces. Fields not listed are omitted from the output for that mode. Per the release notes, snapshot filenames and metadata include the applied overrides, and interactive delayed snapshots work for macOS previews. `supportedOverrides` adds `previewVariantGroups`, describing multi-select groups and child groups scoped to a parent variant. See [Xcode 27.3](../CHANGELOG.md#xcode-273).
 
 The override parameters are discovery-driven: call the tool once, read `supportedLocalizations`, `supportedPreviewVariantOverrides`, and `supportedCanvasControlOverrides` from the result, then pass values from those back in.
 
@@ -767,7 +793,7 @@ The override parameters are discovery-driven: call the tool once, read `supporte
 | `previewCanvasControlOverrides` | object | No | Canvas controls to override: `timelineIndex` (timeline position for Widgets/Live Activities), `toggleState` (boolean toggle control), `groupItemIndex` (which item of a `#Preview(arguments:)` set). Only meaningful for the controls listed in `supportedCanvasControlOverrides` |
 | `previewLocalizationOverride` | string | No | Locale identifier to preview in (e.g. `"fr"`, `"ja"`), from `supportedLocalizations`. Don't call the tool in parallel when this is set |
 | `preferredRenderDestination` | object | No | *Xcode 27.2.* Destination to render on, matched by any of `identifier`, `platformName`, `deviceModelName`, `systemVersion` (values from `supportedOverrides.renderDestinations`). Unset fields aren't constrained; first match wins. No match → automatic destination plus a message in `errors` |
-| `previewVariantOverrides` | object | No | Variant group name → variant name, from `supportedPreviewVariantOverrides` (e.g. color scheme, dynamic type) |
+| `previewVariantOverrides` | object | No | Variant group name → variant name, from `supportedPreviewVariantOverrides` (e.g. color scheme, dynamic type). *Xcode 27.3:* multi-select groups take a list of names; child groups apply only while their parent variant is selected |
 | `displayMode` | string | No | *Xcode 27.2.* `static` (default) or `interactive`, from `supportedOverrides.displayModes` |
 | `snapshotDelay` | integer | No | *Xcode 27.2.* Seconds an interactive preview runs before the snapshot. Must be ≥ 0 and less than `timeout` |
 | `timeout` | integer | No | Max wait time in seconds. Default: 120 |
@@ -903,13 +929,33 @@ RunSomeTests(
 )
 ```
 
+### GetCodeCoverage
+
+> New in Xcode 27.3.
+
+Reports code coverage from the most recent test result in the workspace without running tests. Requires a prior test run and doesn't change any coverage setting. Coverage is on by default in test plans, so if there is no data, first check that the tests actually ran.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `tabIdentifier` | string | Yes | Workspace tab identifier |
+| `target` | string | No | Target to filter coverage to. Omitted or empty → all targets |
+| `files` | string[] | No | Source files to filter to, as path suffixes |
+| `symbols` | string[] | No | Type or function names, matched by substring against the fully-qualified function name |
+
+The output has `overallCoverage` (line-coverage fraction, 0–1, over the returned scope), `totalFiles`, `summary`, `notFound`, `resultBundlePath` (the `.xcresult`), and `fullReportPath` — a file with per-file and per-function numbers.
+
+**Example:**
+```
+GetCodeCoverage(tabIdentifier: "...", target: "MyApp", symbols: ["LoginViewModel"])
+```
+
 ---
 
 ## Devices and Simulators
 
 Tools for driving a simulator or physical device — booting it, installing and launching the app, and synthesizing UI events. Sessions are expensive to keep open: start one early (in parallel with other work) and always close it with `DeviceInteractionEndSession` when done.
 
-> **Xcode 27.3 beta 1:** the schemas of `DeviceInteractionStartSession`, `DeviceInteractionStartWorkspaceSession`, and `DeviceInteractionSynthesize` describe simulators only: physical-device wording and ECID matching are gone, and `deviceIsSimulator` is removed from the session output. See [Xcode 27.3 beta 1](../CHANGELOG.md#xcode-273-beta-1).
+> **Xcode 27.3:** the schemas of `DeviceInteractionStartSession`, `DeviceInteractionStartWorkspaceSession`, and `DeviceInteractionSynthesize` describe simulators only: physical-device wording and ECID matching are gone, and `deviceIsSimulator` is removed from the session output. See [Xcode 27.3](../CHANGELOG.md#xcode-273).
 
 ### DeviceInteractionStartSession
 
@@ -918,7 +964,7 @@ Prepares a runtime for device interaction **without** a workspace — finds and,
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `sessionIdentifier` | string | Yes | Unique, human-friendly session name in Title Case (e.g. "Verify Login Flow"), used in logs and UI |
-| `deviceIdentifier` | string | Yes | UUID/ECID/name/OS version/type to match against — the best candidate is selected. *Xcode 27.3 beta 1:* UUID/name/OS version/type of the simulator; no ECID |
+| `deviceIdentifier` | string | Yes | UUID/ECID/name/OS version/type to match against — the best candidate is selected. *Xcode 27.3:* UUID/name/OS version/type of the simulator; no ECID |
 
 **Example:**
 ```
@@ -933,7 +979,7 @@ Prepares a runtime for device interaction **with** a workspace. Same as `DeviceI
 |-----------|------|----------|-------------|
 | `tabIdentifier` | string | No | Workspace tab identifier |
 | `sessionIdentifier` | string | Yes | Unique, human-friendly session name in Title Case (e.g. "Verify Login Flow"), used in logs and UI |
-| `deviceIdentifier` | string | No | UUID/ECID/name/OS version/type to match against — the best candidate is selected. *Xcode 27.3 beta 1:* UUID/name/OS version/type of the simulator; no ECID |
+| `deviceIdentifier` | string | No | UUID/ECID/name/OS version/type to match against — the best candidate is selected. *Xcode 27.3:* UUID/name/OS version/type of the simulator; no ECID |
 
 **Example:**
 ```
@@ -958,7 +1004,7 @@ DeviceInteractionInstallAndRun(interactionSessionKey: "...")
 
 ### DeviceInteractionSynthesize
 
-Synthesizes device events — tap, swipe, type, button press, orientation change, and (*Xcode 27.3 beta 1*) hinge angle in degrees on foldable devices — and captures the resulting screenshot and UI hierarchy. Always derive coordinates from the latest hierarchy dump; never guess positions from a screenshot alone.
+Synthesizes device events — tap, swipe, type, button press, orientation change, and (*Xcode 27.3*) hinge angle in degrees on foldable devices — and captures the resulting screenshot and UI hierarchy. Always derive coordinates from the latest hierarchy dump; never guess positions from a screenshot alone.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
@@ -988,32 +1034,45 @@ DeviceInteractionEndSession(interactionSessionKey: "...")
 
 ## Localization
 
-> **Note:** These tools require activating the corresponding `xcode-integration:translation` (for `StringCatalogContext`/`StringCatalogEdit`) or `xcode-integration:translation-coordinator` (for `StringCatalogRead`/`LocalizationPlanner`) skill before use.
+> **Note:** These tools require activating the corresponding `xcode-integration:translation` (for `StringCatalogTranslationContext`/`StringCatalogWriteTranslation`) or `xcode-integration:translation-coordinator` (for `LocalizationPlanner`, and before 27.3 also `StringCatalogRead`) skill before use.
 
 ### LocalizationPlanner
 
 Ensures the project is in a state where translations can be added for a locale. Call this every time you're asked to add a language to the project, or to localize an entire project.
 
+> **Xcode 27.3:** `targetLocaleIdentifier` is replaced by an optional `targetLocaleIdentifiers` array. Omit it to only build, sync every String Catalog, and create missing ones. The output drops `nextStep` and adds `localizableFiles` — every localizable file with its targets, grouped by project.
+
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `tabIdentifier` | string | No | Workspace tab identifier |
-| `targetLocaleIdentifier` | string | Yes | Locale identifier to prepare the project for |
+| `targetLocaleIdentifier` | string | Yes | Locale identifier to prepare the project for. *Removed in Xcode 27.3* |
+| `targetLocaleIdentifiers` | string[] | No | *Xcode 27.3.* Locale identifiers to add to the project |
 
 **Example:**
 ```
 LocalizationPlanner(tabIdentifier: "...", targetLocaleIdentifier: "de")
+
+// Xcode 27.3
+LocalizationPlanner(tabIdentifier: "...", targetLocaleIdentifiers: ["de", "fr"])
 ```
 
 ### StringCatalogRead
 
 Returns string keys grouped by translation state for a locale in a String Catalog.
 
+> **Xcode 27.3:** returns the keys matching one `query` bucket instead, paginated; omit `query` to list every key. The output is `stringKeys`, `total`, `returnedCount`, and `nextOffset` — keep requesting pages while `nextOffset` is present. The per-state counts moved to [`LocalizationStatus`](#localizationstatus). Buckets:
+> - `translation.` — `new`, `needs_review`, `translated`, `machine_translated`, `do_not_translate`; need a `locale`
+> - `extraction.` — `extracted`, `manual`, `stale`; ignore `locale`
+> - `validation.` — `has_issues`, `no_issues`; need a `locale`
+
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `tabIdentifier` | string | No | Workspace tab identifier |
 | `filePath` | string | Yes | Path to the String Catalog |
-| `targetLocaleIdentifier` | string | Yes | Locale identifier to check translations for |
-| `requestedState` | string | No | Translation state to retrieve keys for |
+| `targetLocaleIdentifier` | string | Yes | Locale identifier to check translations for. *Removed in Xcode 27.3* |
+| `requestedState` | string | No | Translation state to retrieve keys for. *Removed in Xcode 27.3* |
+| `query` | string | No | *Xcode 27.3.* Bucket of keys to list, e.g. `translation.new` |
+| `locale` | string | No | *Xcode 27.3.* Locale identifier to list keys for |
 | `offset` | integer | No | Number of keys to skip before returning results |
 | `keyLimit` | integer | No | Maximum number of keys to return |
 
@@ -1026,7 +1085,9 @@ StringCatalogRead(
 )
 ```
 
-### StringCatalogContext
+### StringCatalogTranslationContext
+
+> Named `StringCatalogContext` before Xcode 27.3.
 
 Returns context and the source-language value for a string key — the text (`sourceValues`) that needs to be translated.
 
@@ -1039,7 +1100,7 @@ Returns context and the source-language value for a string key — the text (`so
 
 **Example:**
 ```
-StringCatalogContext(
+StringCatalogTranslationContext(
   tabIdentifier: "...",
   filePath: "MyApp/Resources/Localizable.xcstrings",
   stringKey: "welcome_message",
@@ -1047,7 +1108,9 @@ StringCatalogContext(
 )
 ```
 
-### StringCatalogEdit
+### StringCatalogWriteTranslation
+
+> Named `StringCatalogEdit` before Xcode 27.3.
 
 Inserts a translation for a locale into a String Catalog — a simple string, a template with plural/format substitutions, a top-level plural/device/width variation structure, or a string set.
 
@@ -1064,12 +1127,89 @@ Inserts a translation for a locale into a String Catalog — a simple string, a 
 
 **Example:**
 ```
-StringCatalogEdit(
+StringCatalogWriteTranslation(
   tabIdentifier: "...",
   filePath: "MyApp/Resources/Localizable.xcstrings",
   stringKey: "welcome_message",
   targetLocaleIdentifier: "de",
   translation: "Willkommen"
+)
+```
+
+### LocalizationStatus
+
+> New in Xcode 27.3.
+
+Reports how much and what localization work is left, as counts only. The bucket labels in the output can be passed verbatim as `query` to [`StringCatalogRead`](#stringcatalogread). The output also lists the development locale and all locales of each project.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `tabIdentifier` | string | Yes | Workspace tab identifier |
+| `queryKind` | string | Yes | `translation` (progress per language), `extraction` (managed automatically or manually), or `validation` (errors and warnings) |
+| `filePath` | string | No | Path to a String Catalog. Omitted → every String Catalog in the workspace |
+| `locale` | string | No | Locale identifier to narrow the report to |
+
+**Example:**
+```
+LocalizationStatus(tabIdentifier: "...", queryKind: "translation", locale: "de")
+```
+
+### StringCatalogReadMetadata
+
+> New in Xcode 27.3.
+
+Returns general information about strings in a String Catalog: source values, comment, extraction state, generated Swift symbol, usage locations, and validation issues. Keys the catalog doesn't contain are returned in `unresolvedKeys`. For translating, use [`StringCatalogTranslationContext`](#stringcatalogtranslationcontext) instead.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `tabIdentifier` | string | Yes | Workspace tab identifier |
+| `filePath` | string | Yes | Path to the String Catalog |
+| `stringKeys` | string[] | Yes | Keys to report on, at most 50 |
+| `locale` | string | No | Locale to report the existing translation and its state for |
+
+**Example:**
+```
+StringCatalogReadMetadata(
+  tabIdentifier: "...",
+  filePath: "MyApp/Resources/Localizable.xcstrings",
+  stringKeys: ["welcome_message"],
+  locale: "de"
+)
+```
+
+### StringCatalogWriteStrings
+
+> New in Xcode 27.3.
+
+Adds manual strings to a String Catalog, changes the metadata of existing strings, and removes strings. Strings used in code get into the catalog by building the project, so only add strings that code doesn't provide. Never writes translations or variations — use [`StringCatalogWriteTranslation`](#stringcatalogwritetranslation) for those. Up to 50 keys per call across `strings` and `remove`.
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `tabIdentifier` | string | Yes | Workspace tab identifier |
+| `filePath` | string | Yes | Path to the String Catalog |
+| `strings` | array | No | Strings to add or change (see below). Absent fields are left untouched |
+| `remove` | string[] | No | Keys to remove together with all their translations. Only manual and stale strings can be removed |
+
+Each `strings` object:
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `key` | string | Yes | Key of the string. Curly quotes and apostrophes must be escaped |
+| `sourceValue` | string | No | Source value, if it differs from the key. Plain text without variations |
+| `comment` | string | No | Comment for translators. A comment provided by source code can't be changed |
+| `managementState` | string | No | `manual` or `automatic` (kept in sync with source code) |
+| `generateSymbol` | boolean | No | Whether the string generates a Swift symbol. Manual strings only |
+| `shouldTranslate` | boolean | No | `false` marks the string as "Don't translate" |
+| `reviewState` | array | No | `{locale, needsReview}` entries marking translations as needing review or reviewed |
+
+The output has `counts`, per-string `results` (`added`, `updated`, `removed`, or `blocked`, with anything in `notApplied`), and any `newValidationIssues`.
+
+**Example:**
+```
+StringCatalogWriteStrings(
+  tabIdentifier: "...",
+  filePath: "MyApp/Resources/Localizable.xcstrings",
+  strings: [{ key: "welcome_message", sourceValue: "Welcome", comment: "Title of the first screen" }]
 )
 ```
 

@@ -43,6 +43,8 @@ The path is `~/Library/Developer/Xcode/CodingAssistant/ExportedPlugins/<build>/<
 xcrun agent skills export --replace-existing ~/my-skills    # default: ./xcode-skills
 ```
 
+> **Xcode 27.3:** the plugin has 21 skills, and `skills export` writes 15 — without the three `accessibility-*` skills and the three localization ones (`localization`, `translation`, `translation-coordinator`).
+
 ## `lldb-mcp`
 
 `xcrun lldb-mcp` is a separate stdio MCP server (`lldb-mcp 0.1.0`) exposing LLDB rather than Xcode, with two tools: `command` (run an lldb command; optional `debugger` id or session URI) and `debugger_list`. To drive the debugger through Xcode instead, use [`InvokeDebuggerCommand`](tools.md#invokedebuggercommand).
